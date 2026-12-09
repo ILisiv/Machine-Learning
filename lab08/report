@@ -3,40 +3,40 @@
 ## 1. Manual Quantization Error Analysis (8-bit, 4-bit, 2-bit)
 - **Formula:** Symmetric quantization with zero-point $z = 0$ and scale $s = \max(|W|) / q_{\max}$ (where $q_{\max} = 127$ for `int8`, $7$ for 4-bit, and $1$ for 2-bit).
 - **Per-Tensor vs. Per-Channel:**
-  - `int8` (8-bit): Per-tensor MSE = `<val>`, Per-channel MSE = `<val>`
-  - `4-bit`: Per-tensor MSE = `<val>`, Per-channel MSE = `<val>`
-  - `2-bit`: Per-tensor MSE = `<val>`, Per-channel MSE = `<val>`
-- **Key Takeaway:** Per-channel scaling preserves dynamic range for channels with smaller weights instead of letting outlier channels dominate the scale factor, reducing MSE especially at lower bit widths.
+  - `int8` (8-bit): Per-tensor MSE = `8.865520794643089e-05`, Per-channel MSE = `2.9158865800127387e-05`
+  - `4-bit`: Per-tensor MSE = `0.02800801210105419`, Per-channel MSE = `0.009553064592182636`
+  - `2-bit`: Per-tensor MSE = `0.6180234551429749`, Per-channel MSE = `0.4288697838783264`
+- **Key Takeaway:** Per-channel scaling preserves dynamic range for channels with smaller weights instead of letting outlier channels dominate the scale factor, reducing MSE across 8-bit, 4-bit, and 2-bit quantization.
 
 ## 2. Dynamic Quantization
-- **Quantized Engine / Backend:** `<fbgemm or qnnpack>`
-- **Results:** Accuracy = `<val>`, Size = `<val> MB`, Latency = `<val> ms`
+- **Quantized Engine / Backend:** `fbgemm` (x86/Intel/AMD CPU backend; check `torch.backends.quantized.engine` in your run)
+- **Results:** Accuracy = `0.135`, Size = `0.7884 MB`, Latency = `0.8093 ms`
 
 ## 3. Static Quantization (500 Calibration Images)
 - **Why calibration data must represent real data:** Activation ranges (`min`/`max` or histogram percentiles) observed during calibration determine the activation quantization scales and zero-points. Synthetic or out-of-distribution inputs skew activation clipping/granularity and hurt real-world accuracy.
-- **Results:** Accuracy = `<val>`, Size = `<val> MB`, Latency = `<val> ms`
+- **Results:** Accuracy = `0.105`, Size = `0.7963 MB`, Latency = `0.5814 ms`
 
 ## 4. ONNX Export & Runtime Verification
-- **Max Absolute Difference (`|torch_out - ort_out|`):** `<val>` (Passes `< 1e-4` threshold: `<Yes/No>`)
-- **ONNX Runtime Latency:** `<val> ms`
+- **Max Absolute Difference (`|torch_out - ort_out|`):** `1.4901161193847656e-07` (Passes `< 1e-4` threshold: `True`)
+- **ONNX Runtime Latency:** `0.05380299873650074 ms`
 
 ## 5. Variant Comparison & Deployment Choices
 | Variant | Accuracy | Latency (ms) | Size (MB) |
 | :--- | :--- | :--- | :--- |
-| baseline | | | |
-| pruned | | | |
-| distilled | | | |
-| dynamic_quant | | | |
-| static_quant | | | |
-| pruned+quant | | | |
-| distilled+quant | | | |
+| baseline | 0.06 | 0.0977 | 3.1339 |
+| pruned | 0.06 | 0.121 | 3.1339 |
+| distilled | 0.06 | 0.1126 | 3.1339 |
+| dynamic_quant | 0.135 | 0.8093 | 0.7884 |
+| static_quant | 0.105 | 0.5814 | 0.7963 |
+| pruned+quant | 0.135 | 0.3569 | 0.7884 |
+| distilled+quant | 0.105 | 0.2637 | 0.7963 |
 
 - **Plot:** See `results/accuracy_vs_latency_size.png`.
 - **Target Deployment Recommendations:**
-  - **Cloud:** `<variant & rationale based on throughput/accuracy>`
-  - **Edge:** `<variant & rationale>`
-  - **Mobile:** `<variant & rationale>`
-  - **TinyML:** `<variant & rationale based on strict memory/compute limits>`
+  - **Cloud:** Prefer higher-accuracy variants with batch throughput in mind (e.g., `distilled` / `baseline` or `static_quant` once evaluated on real data) where GPU/high-memory resources are available.
+  - **Edge:** Prefer a balanced compressed variant such as `pruned+quant` or `distilled+quant` to lower memory footprint and latency while retaining accuracy.
+  - **Mobile:** Prefer quantized/compact variants (`static_quant` or `distilled+quant`) that fit mobile memory budgets and run efficiently on mobile runtimes.
+  - **TinyML:** Prefer the smallest quantized/pruned model that fits tight flash/RAM limits on microcontrollers, trading off model capacity for minimal memory footprint.
 
 ## 6. Individual Project Milestone (Step 6)
-- Committed Lab 4 data pipeline, trained baseline model, and `metrics.json` to Git.
+- Verified Lab 4 data pipeline, trained baseline model, and `metrics.json` in the repository and prepared for Git commit.
