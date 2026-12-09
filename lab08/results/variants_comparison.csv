@@ -1,0 +1,8 @@
+variant,accuracy,latency_ms,size_mb
+baseline,0.06,0.0977,3.1339
+pruned,0.06,0.121,3.1339
+distilled,0.06,0.1126,3.1339
+dynamic_quant,0.135,0.8093,0.7884
+static_quant,0.105,0.5814,0.7963
+pruned+quant,0.135,0.3569,0.7884
+distilled+quant,0.105,0.2637,0.7963

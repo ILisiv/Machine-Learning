@@ -1,0 +1,42 @@
+# Lab 8 Report: Quantization and Export
+
+## 1. Manual Quantization Error Analysis (8-bit, 4-bit, 2-bit)
+- **Formula:** Symmetric quantization with zero-point $z = 0$ and scale $s = \max(|W|) / q_{\max}$ (where $q_{\max} = 127$ for `int8`, $7$ for 4-bit, and $1$ for 2-bit).
+- **Per-Tensor vs. Per-Channel:**
+  - `int8` (8-bit): Per-tensor MSE = `<val>`, Per-channel MSE = `<val>`
+  - `4-bit`: Per-tensor MSE = `<val>`, Per-channel MSE = `<val>`
+  - `2-bit`: Per-tensor MSE = `<val>`, Per-channel MSE = `<val>`
+- **Key Takeaway:** Per-channel scaling preserves dynamic range for channels with smaller weights instead of letting outlier channels dominate the scale factor, reducing MSE especially at lower bit widths.
+
+## 2. Dynamic Quantization
+- **Quantized Engine / Backend:** `<fbgemm or qnnpack>`
+- **Results:** Accuracy = `<val>`, Size = `<val> MB`, Latency = `<val> ms`
+
+## 3. Static Quantization (500 Calibration Images)
+- **Why calibration data must represent real data:** Activation ranges (`min`/`max` or histogram percentiles) observed during calibration determine the activation quantization scales and zero-points. Synthetic or out-of-distribution inputs skew activation clipping/granularity and hurt real-world accuracy.
+- **Results:** Accuracy = `<val>`, Size = `<val> MB`, Latency = `<val> ms`
+
+## 4. ONNX Export & Runtime Verification
+- **Max Absolute Difference (`|torch_out - ort_out|`):** `<val>` (Passes `< 1e-4` threshold: `<Yes/No>`)
+- **ONNX Runtime Latency:** `<val> ms`
+
+## 5. Variant Comparison & Deployment Choices
+| Variant | Accuracy | Latency (ms) | Size (MB) |
+| :--- | :--- | :--- | :--- |
+| baseline | | | |
+| pruned | | | |
+| distilled | | | |
+| dynamic_quant | | | |
+| static_quant | | | |
+| pruned+quant | | | |
+| distilled+quant | | | |
+
+- **Plot:** See `results/accuracy_vs_latency_size.png`.
+- **Target Deployment Recommendations:**
+  - **Cloud:** `<variant & rationale based on throughput/accuracy>`
+  - **Edge:** `<variant & rationale>`
+  - **Mobile:** `<variant & rationale>`
+  - **TinyML:** `<variant & rationale based on strict memory/compute limits>`
+
+## 6. Individual Project Milestone (Step 6)
+- Committed Lab 4 data pipeline, trained baseline model, and `metrics.json` to Git.

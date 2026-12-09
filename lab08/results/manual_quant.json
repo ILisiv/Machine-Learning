@@ -1,0 +1,14 @@
+{
+  "8bit": {
+    "per_tensor_mse": 8.865520794643089e-05,
+    "per_channel_mse": 2.9158865800127387e-05
+  },
+  "4bit": {
+    "per_tensor_mse": 0.02800801210105419,
+    "per_channel_mse": 0.009553064592182636
+  },
+  "2bit": {
+    "per_tensor_mse": 0.6180234551429749,
+    "per_channel_mse": 0.4288697838783264
+  }
+}
