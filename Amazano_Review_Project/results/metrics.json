@@ -1,0 +1,24 @@
+{
+  "dataset": "stanfordnlp/sst2",
+  "vocab_size": 8000,
+  "constraints": {
+    "min_accuracy": 0.85,
+    "max_size_mb": 5.0,
+    "max_single_thread_latency_ms": 50.0
+  },
+  "baseline": {
+    "val_accuracy": 0.8096,
+    "size_mb": 2.0035,
+    "single_thread_latency_ms": 0.1208
+  },
+  "dynamic_int8_linear": {
+    "val_accuracy": 0.8085,
+    "size_mb": 2.0035,
+    "single_thread_latency_ms": 0.1804
+  },
+  "onnx_verification": {
+    "max_abs_diff": 3.5762786865234375e-07,
+    "within_1e-4": true,
+    "single_thread_ort_latency_ms": 0.0347835011780262
+  }
+}

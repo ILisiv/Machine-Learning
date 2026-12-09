@@ -1,0 +1,26 @@
+# Lightweight Sentiment Analysis for Mobile App Reviews
+
+- **Student:** Volkov Illia (ID: 76176)
+- **Dataset:** `stanfordnlp/sst2` (vocabulary cap: `8000`)
+- **Result Artifacts:** `results/metrics.json`, `results/sentiment_baseline.onnx`
+
+## 1. Problem & Motivation
+Deploying sentiment classification on mobile/edge devices allows review sentiment analysis to run locally without sending user text to external cloud servers, supporting privacy and low-latency on-device inference.
+
+## 2. Target Constraints
+- **Minimum Validation Accuracy:** $\ge 0.85$ (`85%`)
+- **Maximum Model Size:** $\le 5.0\text{ MB}$
+- **Maximum Single-Thread CPU Latency:** $\le 50.0\text{ ms}$
+
+## 3. Experimental Results (`stanfordnlp/sst2`)
+
+| Variant / Runtime | Validation Accuracy | Model Size (MB) | Single-Thread Latency (ms) | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `baseline` (PyTorch CPU) | `0.8096` | `2.0035` | `0.1208` | Passes size & latency; below `0.85` accuracy target |
+| `dynamic_int8_linear` (PyTorch CPU) | `0.8085` | `2.0035` | `0.1804` | Passes size & latency; slight accuracy & latency overhead on small linear layers |
+| `sentiment_baseline.onnx` (ONNX Runtime CPU) | — | — | `0.0347835011780262` | Max abs diff vs. PyTorch: `3.5762786865234375e-07` (`within_1e-4: true`) |
+
+## 4. Analysis & Takeaways
+- **Size & Speed:** Both the baseline (`2.0035 MB`, `0.1208 ms`) and dynamic INT8 linear quantized model (`2.0035 MB`, `0.1804 ms`) easily satisfy the $\le 5.0\text{ MB}$ size and $\le 50.0\text{ ms}$ single-thread latency budgets.
+- **ONNX Export:** Exported `sentiment_baseline.onnx` matches PyTorch outputs within `3.58e-07` (well below `1e-4`) and runs in ~`0.035 ms` single-threaded in ONNX Runtime.
+- **Accuracy Gap:** Validation accuracy reached `0.8096` after 4 epochs (`0.7672` $\rightarrow$ `0.8016` $\rightarrow$ `0.8108` $\rightarrow$ `0.8096`), just short of the `0.85` target. Training longer or enriching n-gram/embedding capacity (while staying $\le 5.0\text{ MB}$) is the clearest next step if you want to cross `0.85`.

@@ -1,5 +1,4 @@
 import json
-import os
 import re
 import time
 from collections import Counter
@@ -78,7 +77,14 @@ def load_sst2_or_fallback():
 
 
 class CompactTextCNN(nn.Module):
-    def __init__(self, vocab_size: int, embed_dim: int = 64, num_filters: int = 64, kernel_size: int = 3, num_classes: int = 2):
+    def __init__(
+        self,
+        vocab_size: int,
+        embed_dim: int = 64,
+        num_filters: int = 64,
+        kernel_size: int = 3,
+        num_classes: int = 2,
+    ):
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
         self.conv = nn.Conv1d(embed_dim, num_filters, kernel_size=kernel_size, padding=kernel_size // 2)
@@ -87,7 +93,6 @@ class CompactTextCNN(nn.Module):
         self.fc = nn.Linear(num_filters * 2, num_classes)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x: [B, L] -> emb: [B, L, E] -> [B, E, L]
         emb = self.embedding(x).transpose(1, 2)
         feat = self.relu(self.conv(emb))
         max_pool = torch.amax(feat, dim=2)
@@ -115,7 +120,9 @@ def get_size_mb(model: nn.Module, tmp_path: Path) -> float:
 
 
 @torch.no_grad()
-def measure_single_thread_latency_ms(model: nn.Module, sample_x: torch.Tensor, runs: int = 200, warmup: int = 30) -> float:
+def measure_single_thread_latency_ms(
+    model: nn.Module, sample_x: torch.Tensor, runs: int = 200, warmup: int = 30
+) -> float:
     torch.set_num_threads(1)
     model.eval()
     for _ in range(warmup):
@@ -126,7 +133,9 @@ def measure_single_thread_latency_ms(model: nn.Module, sample_x: torch.Tensor, r
     return ((time.perf_counter() - t0) * 1000.0) / runs
 
 
-def train_model(model: nn.Module, train_loader: DataLoader, val_loader: DataLoader, epochs: int = 4, lr: float = 1e-3):
+def train_model(
+    model: nn.Module, train_loader: DataLoader, val_loader: DataLoader, epochs: int = 4, lr: float = 1.5e-3
+):
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     criterion = nn.CrossEntropyLoss()
     for ep in range(1, epochs + 1):
@@ -144,7 +153,8 @@ def train_model(model: nn.Module, train_loader: DataLoader, val_loader: DataLoad
 
 
 def main():
-    out_dir = Path(__file__).resolve().parent.parent / "results"
+    # Matches Amazano_Review_Project/project_sentiment.py -> Amazano_Review_Project/results
+    out_dir = Path(__file__).resolve().parent / "results"
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp_file = out_dir / "_tmp_ckpt.pt"
 
@@ -189,7 +199,9 @@ def main():
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 1
         sess = ort.InferenceSession(str(onnx_path), sess_options=opts, providers=["CPUExecutionProvider"])
-        pt_out = model(sample_x).numpy()
+
+        with torch.no_grad():
+            pt_out = model(sample_x).detach().numpy()
         ort_out = sess.run(["logits"], {"input_ids": sample_x.numpy()})[0]
         max_diff = float(np.max(np.abs(pt_out - ort_out)))
 
@@ -200,7 +212,11 @@ def main():
         for _ in range(runs):
             _ = sess.run(["logits"], {"input_ids": sample_x.numpy()})
         ort_lat = ((time.perf_counter() - t0) * 1000.0) / runs
-        onnx_info = {"max_abs_diff": max_diff, "within_1e-4": max_diff < 1e-4, "single_thread_ort_latency_ms": ort_lat}
+        onnx_info = {
+            "max_abs_diff": max_diff,
+            "within_1e-4": max_diff < 1e-4,
+            "single_thread_ort_latency_ms": ort_lat,
+        }
     except ImportError:
         onnx_info = {"note": "onnxruntime not installed"}
 
@@ -221,8 +237,10 @@ def main():
         "onnx_verification": onnx_info,
     }
 
-    with open(out_dir / "metrics.json", "w") as f:
+    metrics_path = out_dir / "metrics.json"
+    with open(metrics_path, "w") as f:
         json.dump(metrics, f, indent=2)
+    print(f"Saved results to: {out_dir}")
     print(json.dumps(metrics, indent=2))
 
 
