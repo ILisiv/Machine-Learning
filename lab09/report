@@ -1,0 +1,29 @@
+# Lab 10: Deployment and MLOps Report
+
+## 1. Model Artifact & Schema
+- **Input Schema:** `28x28` grayscale `float32` normalized to `[0.0, 1.0]`.
+- **Output Schema:** 10 class probabilities (`prediction`, `confidence`, `probabilities`, `latency_ms`).
+- **Endpoints & Validation:** FastAPI loads the model once at startup (`lifespan`), exposes `/health` (`GET`) and `/predict` (`POST`), and returns HTTP `400` on invalid shapes, non-finite values, or out-of-range inputs.
+
+## 2. Testing & GitHub Actions CI
+- **pytest Suite:** Unit preprocessing tests, `TestClient` `/health` and `/predict` (`200` and `400`) tests, regression check (`accuracy >= Lab 8 accuracy - 0.02` on 1,000 test images), and KS drift check.
+- **GitHub Actions:** Configured to install dependencies and run `pytest lab09/src/test_service.py -v` on push. Include both a passing run and a deliberately failing run in your submission evidence.
+
+## 3. Load Testing vs. Lab 9 Offline Latency
+All Locust runs completed with `0` failures against `http://127.0.0.1:8000`:
+| Concurrency | Request Count | Failures | Median / p50 (ms) | p95 (ms) | p99 (ms) | Lab 9 Offline Comparison |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 177 | 0 | ~9.39 ms (median) | *from CSV* | *from CSV* | *Add Lab 9 offline latency* |
+| 10 | 1,154 | 0 | ~33.97 ms (median) | *from CSV* | *from CSV* | *Add Lab 9 offline latency* |
+| 50 | 1,321 | 0 | ~290.0 ms (median) | *from CSV* | *from CSV* | *Add Lab 9 offline latency* |
+| 100 | 1,406 | 0 | ~450.0 ms (median) | *from CSV* | *from CSV* | *Add Lab 9 offline latency* |
+
+*(Tip: Open `load_test_summary.json` or the `50%`, `95%`, and `99%` columns in `locust_c*_stats.csv` to fill exact percentile values.)*
+
+## 4. Monitoring, Drift, Retraining Policy & Technical Debt
+- **Request Logging:** Every `/predict` call appends `timestamp`, `input_hash`, `prediction`, `confidence`, and `latency_ms` to `lab09/logs/requests.jsonl`.
+- **Drift Detection & Alert:** Two-sample KS test (`scipy.stats.ks_2samp`) comparing reference vs. shifted inputs (`ks_statistic ≈ 0.7840`, `p_value = 0.0 < 0.01`, `drift_alert: true`), saved in `lab09/results/drift_check.json`.
+- **Retraining Trigger Policy:** Trigger retraining if a drift alert occurs for **3 consecutive days** or model accuracy drops by **> 5%**.
+- **Two Sources of Hidden Technical Debt:**
+  1. **Training–Serving Skew:** Mismatches between offline preprocessing/normalization and online client payloads can silently degrade live predictions even when code tests pass.
+  2. **Unbounded Log Growth & Stale Baselines:** Append-only `requests.jsonl` files without log rotation and static reference distributions without periodic refresh can increase storage overhead and distort drift alerts over time.
